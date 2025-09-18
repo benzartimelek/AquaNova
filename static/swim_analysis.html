@@ -1,0 +1,1729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AquaNova - AI Swimming Coach</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+        
+        * {
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        .app-gradient {
+            background: linear-gradient(145deg, #0f172a 0%, #1e293b 25%, #0891b2 100%);
+        }
+        
+        .card-glass {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        .floating-card {
+            transform: translateY(0);
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .floating-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(6, 182, 212, 0.2);
+        }
+        
+        .pulse-ring {
+            animation: pulse-ring 2s infinite;
+        }
+        
+        @keyframes pulse-ring {
+            0% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.1); opacity: 0.7; }
+            100% { transform: scale(1.2); opacity: 0; }
+        }
+        
+        .recording-pulse {
+            animation: recording-pulse 1.5s infinite;
+        }
+        
+        @keyframes recording-pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); }
+            50% { transform: scale(1.05); box-shadow: 0 0 0 20px rgba(239, 68, 68, 0); }
+        }
+        
+        .screen {
+            display: none;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        .screen.active {
+            display: block;
+        }
+        
+        @keyframes slideIn {
+            from { transform: translateX(100px); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        
+        .metric-bar {
+            transition: all 0.6s ease;
+            transform-origin: bottom;
+        }
+        
+        .progress-circle {
+            stroke-dasharray: 283;
+            stroke-dashoffset: 283;
+            transition: stroke-dashoffset 1s ease-in-out;
+        }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 448px;
+            z-index: 50;
+        }
+        
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #f39c12;
+            animation: confetti-fall 3s linear infinite;
+        }
+        
+        .confetti:nth-child(1) {
+            left: 10%;
+            animation-delay: 0s;
+            background: #e74c3c;
+        }
+        
+        .confetti:nth-child(2) {
+            left: 30%;
+            animation-delay: 0.5s;
+            background: #f1c40f;
+        }
+        
+        .confetti:nth-child(3) {
+            left: 50%;
+            animation-delay: 1s;
+            background: #2ecc71;
+        }
+        
+        .confetti:nth-child(4) {
+            left: 70%;
+            animation-delay: 1.5s;
+            background: #3498db;
+        }
+        
+        .confetti:nth-child(5) {
+            left: 90%;
+            animation-delay: 2s;
+            background: #9b59b6;
+        }
+        
+        @keyframes confetti-fall {
+            0% {
+                transform: translateY(-100px) rotate(0deg);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(400px) rotate(720deg);
+                opacity: 0;
+            }
+        }
+        
+        .achievement-bounce {
+            animation: achievement-bounce 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+        
+        @keyframes achievement-bounce {
+            0% { transform: scale(0) rotate(-180deg); }
+            50% { transform: scale(1.1) rotate(-90deg); }
+            100% { transform: scale(1) rotate(0deg); }
+        }
+        
+        .shake {
+            animation: shake 0.5s ease-in-out;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+    </style>
+</head>
+<body class="app-gradient min-h-screen text-white overflow-x-hidden">
+    <!-- Mobile App Container -->
+    <div class="max-w-sm mx-auto min-h-screen relative">
+        
+        <!-- Header -->
+        <div class="relative z-20 p-6 pb-4">
+            <div class="flex items-center justify-between mb-6">
+                <div class="flex items-center space-x-4">
+                    <div class="relative">
+                        <div class="w-12 h-12 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-2xl flex items-center justify-center shadow-lg">
+                            <svg class="w-7 h-7 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                            </svg>
+                        </div>
+                        <div class="absolute -top-1 -right-1 w-4 h-4 bg-green-400 rounded-full border-2 border-slate-900"></div>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold">AquaNova</h1>
+                        <p id="header-subtitle" class="text-cyan-200 text-sm">Ready to analyze your swim</p>
+                    </div>
+                </div>
+                <button onclick="showScreen('settings')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center hover:bg-white/20 transition-all">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                    </svg>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Dashboard Screen -->
+        <div id="dashboard-screen" class="screen active px-6 space-y-6 pb-32">
+            <!-- Quick Stats Card -->
+            <div class="card-glass rounded-3xl p-6 floating-card">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold">Today's Session</h2>
+                    <div class="flex items-center space-x-2 text-sm text-green-400">
+                        <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                        <span>Live</span>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-cyan-400">1:28</div>
+                        <div class="text-xs text-cyan-200">Best 100m</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-green-400">850m</div>
+                        <div class="text-xs text-cyan-200">Distance</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="text-2xl font-bold text-purple-400">38</div>
+                        <div class="text-xs text-cyan-200">SWOLF</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="grid grid-cols-2 gap-4">
+                <button onclick="showScreen('record')" class="card-glass rounded-3xl p-6 floating-card text-center hover:bg-white/10 transition-all">
+                    <div class="w-16 h-16 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="6"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold mb-2">Record Session</h3>
+                    <p class="text-sm text-cyan-200">Start new analysis</p>
+                </button>
+                
+                <button onclick="showScreen('analysis')" class="card-glass rounded-3xl p-6 floating-card text-center hover:bg-white/10 transition-all">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                    </div>
+                    <h3 class="font-semibold mb-2">View Analysis</h3>
+                    <p class="text-sm text-cyan-200">Latest results</p>
+                </button>
+            </div>
+
+            <!-- Demo Goal Testing (Remove in production) -->
+            <div class="card-glass rounded-3xl p-6 floating-card">
+                <h3 class="font-semibold mb-4">🧪 Demo Goal Testing</h3>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="simulateWorkoutCompletion()" class="bg-green-500/20 border border-green-500/30 rounded-xl py-2 px-3 text-sm hover:bg-green-500/30 transition-all">
+                        Complete Workout
+                    </button>
+                    <button onclick="updateGoalProgress('distance', 150)" class="bg-blue-500/20 border border-blue-500/30 rounded-xl py-2 px-3 text-sm hover:bg-blue-500/30 transition-all">
+                        Add 150m
+                    </button>
+                    <button onclick="showReminderPopup()" class="bg-orange-500/20 border border-orange-500/30 rounded-xl py-2 px-3 text-sm hover:bg-orange-500/30 transition-all">
+                        Show Reminder
+                    </button>
+                    <button onclick="unlockAchievement('endurance_king')" class="bg-purple-500/20 border border-purple-500/30 rounded-xl py-2 px-3 text-sm hover:bg-purple-500/30 transition-all">
+                        Unlock Achievement
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="card-glass rounded-3xl p-6 floating-card">
+                <div class="flex items-center justify-between mb-6">
+                    <h2 class="text-xl font-semibold">Weekly Progress</h2>
+                    <button onclick="showScreen('progress')" class="text-cyan-400 text-sm hover:text-cyan-300">View All</button>
+                </div>
+                
+                <div class="flex items-center justify-center mb-6">
+                    <div class="relative w-32 h-32">
+                        <svg class="w-32 h-32 transform -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="45" stroke="#374151" stroke-width="8" fill="none"/>
+                            <circle cx="60" cy="60" r="45" stroke="url(#progressGradient)" stroke-width="8" fill="none" 
+                                    class="progress-circle" style="stroke-dashoffset: 85;"/>
+                            <defs>
+                                <linearGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#06b6d4"/>
+                                    <stop offset="100%" style="stop-color:#3b82f6"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <div class="text-2xl font-bold text-cyan-400">70%</div>
+                                <div class="text-xs text-cyan-200">Weekly Goal</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-cyan-200">Speed Demon</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-cyan-200">Technique Pro</div>
+                    </div>
+                    <div class="text-center opacity-50">
+                        <div class="w-12 h-12 bg-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-6 h-6 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-slate-400">Endurance King</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Technique Library Preview -->
+            <div class="card-glass rounded-3xl p-6 floating-card">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-xl font-semibold">Learn & Improve</h2>
+                    <button onclick="showScreen('library')" class="text-cyan-400 text-sm hover:text-cyan-300">Browse All</button>
+                </div>
+                
+                <div class="space-y-4">
+                    <button onclick="playVideo('catch-technique')" class="w-full flex items-center space-x-4 p-4 bg-gradient-to-r from-cyan-500/10 to-blue-500/10 rounded-2xl border border-cyan-500/20 hover:bg-cyan-500/20 transition-all">
+                        <div class="w-16 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h4 class="font-medium">Perfect Your Catch</h4>
+                            <p class="text-sm text-cyan-200">Maximize your stroke power</p>
+                        </div>
+                        <div class="text-sm text-cyan-400">3:24</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Record Screen -->
+        <div id="record-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">Record Session</h2>
+            </div>
+
+            <!-- Recording Interface -->
+            <div class="card-glass rounded-3xl p-8 floating-card text-center">
+                <h3 class="text-xl font-semibold mb-6">Start Recording</h3>
+                
+                <div class="relative mb-8">
+                    <div id="pulse-ring" class="absolute inset-0 pulse-ring bg-red-500 rounded-full opacity-30 hidden"></div>
+                    <button onclick="toggleRecording()" class="relative w-24 h-24 bg-gradient-to-br from-red-500 to-red-600 rounded-full flex items-center justify-center shadow-2xl hover:shadow-red-500/25 transition-all">
+                        <svg id="record-icon" class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="6"/>
+                        </svg>
+                    </button>
+                </div>
+                
+                <div id="record-status" class="text-lg font-medium mb-6">Tap to start recording</div>
+                <div id="record-timer" class="text-3xl font-bold text-cyan-400 mb-6 hidden">00:00</div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <button onclick="showUploadModal()" class="card-glass rounded-2xl p-4 hover:bg-white/10 transition-all">
+                        <svg class="w-6 h-6 mx-auto mb-2 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
+                        </svg>
+                        <span class="text-sm">Upload Video</span>
+                    </button>
+                    <button onclick="showDeviceModal()" class="card-glass rounded-2xl p-4 hover:bg-white/10 transition-all">
+                        <svg class="w-6 h-6 mx-auto mb-2 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                        </svg>
+                        <span class="text-sm">Connect Device</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Session Settings -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Session Details</h3>
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm text-cyan-200 mb-2">Stroke Type</label>
+                        <select id="stroke-type" class="w-full bg-slate-800 rounded-xl p-3 text-white border border-slate-700">
+                            <option value="freestyle">Freestyle</option>
+                            <option value="backstroke">Backstroke</option>
+                            <option value="breaststroke">Breaststroke</option>
+                            <option value="butterfly">Butterfly</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm text-cyan-200 mb-2">Pool Length</label>
+                            <select id="pool-length" class="w-full bg-slate-800 rounded-xl p-3 text-white border border-slate-700">
+                                <option value="25m">25m</option>
+                                <option value="50m">50m</option>
+                                <option value="25yd">25yd</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm text-cyan-200 mb-2">Distance (m)</label>
+                            <input type="number" id="distance" placeholder="100" value="100" class="w-full bg-slate-800 rounded-xl p-3 text-white border border-slate-700">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Analysis Screen -->
+        <div id="analysis-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">AI Analysis</h2>
+            </div>
+
+            <!-- Analysis Status -->
+            <div class="card-glass rounded-3xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold">Latest Session</h3>
+                    <div class="flex items-center space-x-2 text-sm text-green-400">
+                        <div class="w-3 h-3 bg-green-400 rounded-full animate-pulse"></div>
+                        <span>Analysis Complete</span>
+                    </div>
+                </div>
+                
+                <!-- Video Timeline -->
+                <div class="bg-slate-800 rounded-xl p-4 mb-4">
+                    <div class="flex items-center justify-between text-xs text-cyan-200 mb-2">
+                        <span>0:00</span>
+                        <span>2:15</span>
+                    </div>
+                    <div class="relative h-8 bg-slate-700 rounded-lg overflow-hidden cursor-pointer" onclick="seekVideo(event)">
+                        <div class="absolute inset-0 flex">
+                            <div class="flex-1 bg-green-500 opacity-60"></div>
+                            <div class="flex-1 bg-yellow-500 opacity-80"></div>
+                            <div class="flex-1 bg-red-500 opacity-70"></div>
+                            <div class="flex-1 bg-green-500 opacity-50"></div>
+                            <div class="flex-1 bg-yellow-500 opacity-60"></div>
+                        </div>
+                        <div id="playhead" class="absolute top-0 left-1/4 w-1 h-full bg-cyan-400"></div>
+                    </div>
+                    <div class="flex justify-between text-xs text-cyan-200 mt-2">
+                        <span>🫁 Breath</span>
+                        <span>🔄 Turn</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Performance Metrics -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Performance Metrics</h3>
+                <div class="grid grid-cols-2 gap-4 mb-6">
+                    <div class="bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl p-4 border border-cyan-500/30">
+                        <div class="text-2xl font-bold text-cyan-400">1:32.4</div>
+                        <div class="text-sm text-cyan-200">Pace per 100m</div>
+                        <div class="text-xs text-green-400 mt-1">↗ 3s faster</div>
+                    </div>
+                    <div class="bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl p-4 border border-purple-500/30">
+                        <div class="text-2xl font-bold text-purple-400">42</div>
+                        <div class="text-sm text-cyan-200">SWOLF Score</div>
+                        <div class="text-xs text-green-400 mt-1">↗ 2 points better</div>
+                    </div>
+                </div>
+                
+                <!-- Heart Rate Analysis (Apple Watch Connected) -->
+                <div id="heart-rate-section" class="mb-6">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-semibold">Heart Rate Analysis</h4>
+                        <div class="flex items-center space-x-2 text-xs text-green-400">
+                            <div class="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+                            <span>Apple Watch</span>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-3 mb-4">
+                        <div class="bg-gradient-to-br from-red-500/20 to-pink-500/20 rounded-xl p-3 border border-red-500/30 text-center">
+                            <div class="text-lg font-bold text-red-400">165</div>
+                            <div class="text-xs text-cyan-200">Avg BPM</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-orange-500/20 to-red-500/20 rounded-xl p-3 border border-orange-500/30 text-center">
+                            <div class="text-lg font-bold text-orange-400">182</div>
+                            <div class="text-xs text-cyan-200">Max BPM</div>
+                        </div>
+                        <div class="bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-xl p-3 border border-green-500/30 text-center">
+                            <div class="text-lg font-bold text-green-400">Zone 4</div>
+                            <div class="text-xs text-cyan-200">Training</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Heart Rate Chart -->
+                    <div class="bg-slate-800/50 rounded-xl p-4">
+                        <div class="flex items-center justify-between text-xs text-cyan-200 mb-2">
+                            <span>Heart Rate During Session</span>
+                            <span>85% in target zone</span>
+                        </div>
+                        <div class="relative h-16 bg-slate-700 rounded-lg overflow-hidden">
+                            <div class="absolute inset-0 flex items-end">
+                                <div class="flex-1 bg-gradient-to-t from-red-500/60 to-red-400/80 h-3/4"></div>
+                                <div class="flex-1 bg-gradient-to-t from-red-500/70 to-red-400/90 h-4/5"></div>
+                                <div class="flex-1 bg-gradient-to-t from-orange-500/80 to-red-500/90 h-full"></div>
+                                <div class="flex-1 bg-gradient-to-t from-orange-500/70 to-red-500/80 h-5/6"></div>
+                                <div class="flex-1 bg-gradient-to-t from-red-500/60 to-orange-500/70 h-3/4"></div>
+                                <div class="flex-1 bg-gradient-to-t from-green-500/50 to-red-500/60 h-2/3"></div>
+                            </div>
+                        </div>
+                        <div class="flex justify-between text-xs text-cyan-200 mt-2">
+                            <span>Start</span>
+                            <span>Peak effort</span>
+                            <span>Recovery</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Stroke Analysis -->
+                <div class="mb-6">
+                    <h4 class="font-semibold mb-3">Stroke Efficiency</h4>
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">Catch Phase</span>
+                            <div class="flex-1 mx-4 bg-slate-700 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-green-400 to-cyan-400 h-2 rounded-full metric-bar" style="width: 85%"></div>
+                            </div>
+                            <span class="text-sm text-green-400">85%</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">Pull Phase</span>
+                            <div class="flex-1 mx-4 bg-slate-700 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-yellow-400 to-orange-400 h-2 rounded-full metric-bar" style="width: 72%"></div>
+                            </div>
+                            <span class="text-sm text-yellow-400">72%</span>
+                        </div>
+                        <div class="flex items-center justify-between">
+                            <span class="text-sm">Recovery</span>
+                            <div class="flex-1 mx-4 bg-slate-700 rounded-full h-2">
+                                <div class="bg-gradient-to-r from-green-400 to-emerald-400 h-2 rounded-full metric-bar" style="width: 91%"></div>
+                            </div>
+                            <span class="text-sm text-green-400">91%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="exportAnalysis()" class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl py-3 font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all">
+                    Export Analysis Report
+                </button>
+            </div>
+
+            <!-- AI Insights -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">AI Coach Insights</h3>
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-r from-green-500/20 to-emerald-500/20 border border-green-500/30 rounded-2xl p-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 bg-green-400 rounded-full flex items-center justify-center flex-shrink-0">
+                                <svg class="w-4 h-4 text-slate-900" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-medium text-green-400 mb-1">Excellent streamline! 🏊‍♂️</p>
+                                <p class="text-sm text-cyan-200">Your underwater phase improved by 18% - keep that tight body position!</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-red-500/20 to-pink-500/20 border border-red-500/30 rounded-2xl p-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 bg-red-400 rounded-full flex items-center justify-center flex-shrink-0">
+                                <svg class="w-4 h-4 text-slate-900" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-medium text-red-400 mb-1">Heart rate optimization ❤️</p>
+                                <p class="text-sm text-cyan-200">You spent 85% in Zone 4. Try 2-3 minutes recovery between sets to improve power output.</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-yellow-500/20 to-orange-500/20 border border-yellow-500/30 rounded-2xl p-4">
+                        <div class="flex items-start space-x-3">
+                            <div class="w-8 h-8 bg-yellow-400 rounded-full flex items-center justify-center flex-shrink-0">
+                                <svg class="w-4 h-4 text-slate-900" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <div>
+                                <p class="font-medium text-yellow-400 mb-1">Try bilateral breathing</p>
+                                <p class="text-sm text-cyan-200">Switch to every 3 strokes to balance your rotation and reduce drag.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <button onclick="showScreen('drills')" class="w-full mt-6 bg-gradient-to-r from-purple-500 to-pink-500 rounded-2xl py-3 font-semibold hover:from-purple-400 hover:to-pink-400 transition-all">
+                    View Recommended Drills
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Screen -->
+        <div id="progress-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">Progress Dashboard</h2>
+            </div>
+
+            <!-- Time Period Selector -->
+            <div class="card-glass rounded-2xl p-1 flex mb-6">
+                <button onclick="setTimePeriod('week')" id="period-week" class="flex-1 py-2 px-4 rounded-xl text-sm font-medium transition-all bg-white/20 text-white">
+                    Week
+                </button>
+                <button onclick="setTimePeriod('month')" id="period-month" class="flex-1 py-2 px-4 rounded-xl text-sm font-medium transition-all text-cyan-200">
+                    Month
+                </button>
+                <button onclick="setTimePeriod('year')" id="period-year" class="flex-1 py-2 px-4 rounded-xl text-sm font-medium transition-all text-cyan-200">
+                    Year
+                </button>
+            </div>
+
+            <!-- Progress Overview -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-6">Weekly Overview</h3>
+                
+                <div class="flex items-center justify-center mb-6">
+                    <div class="relative w-40 h-40">
+                        <svg class="w-40 h-40 transform -rotate-90" viewBox="0 0 120 120">
+                            <circle cx="60" cy="60" r="50" stroke="#374151" stroke-width="6" fill="none"/>
+                            <circle cx="60" cy="60" r="50" stroke="url(#progressGradient2)" stroke-width="6" fill="none" 
+                                    class="progress-circle" style="stroke-dashoffset: 85;"/>
+                            <defs>
+                                <linearGradient id="progressGradient2" x1="0%" y1="0%" x2="100%" y2="0%">
+                                    <stop offset="0%" style="stop-color:#06b6d4"/>
+                                    <stop offset="100%" style="stop-color:#3b82f6"/>
+                                </linearGradient>
+                            </defs>
+                        </svg>
+                        <div class="absolute inset-0 flex items-center justify-center">
+                            <div class="text-center">
+                                <div class="text-3xl font-bold text-cyan-400">70%</div>
+                                <div class="text-sm text-cyan-200">Weekly Goal</div>
+                                <div class="text-xs text-slate-400">3.5km / 5km</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="bg-slate-800/50 rounded-xl p-4 text-center">
+                        <div class="text-2xl font-bold text-green-400">-5s</div>
+                        <div class="text-sm text-cyan-200">Pace Improvement</div>
+                    </div>
+                    <div class="bg-slate-800/50 rounded-xl p-4 text-center">
+                        <div class="text-2xl font-bold text-purple-400">-3</div>
+                        <div class="text-sm text-cyan-200">SWOLF Reduction</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Achievements -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Recent Achievements</h3>
+                <div class="grid grid-cols-3 gap-4 mb-6">
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-cyan-200">Speed Demon</div>
+                        <div class="text-xs text-yellow-400">New!</div>
+                    </div>
+                    <div class="text-center">
+                        <div class="w-16 h-16 bg-gradient-to-br from-green-400 to-emerald-500 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-cyan-200">Technique Pro</div>
+                    </div>
+                    <div class="text-center opacity-50">
+                        <div class="w-16 h-16 bg-slate-700 rounded-2xl flex items-center justify-center mx-auto mb-2">
+                            <svg class="w-8 h-8 text-slate-400" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <div class="text-xs text-slate-400">Endurance King</div>
+                        <div class="text-xs text-slate-500">2 more sessions</div>
+                    </div>
+                </div>
+                
+                <button onclick="shareProgress()" class="w-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-2xl py-3 font-semibold hover:from-green-400 hover:to-emerald-400 transition-all">
+                    Share Progress
+                </button>
+            </div>
+        </div>
+
+        <!-- Library Screen -->
+        <div id="library-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">Technique Library</h2>
+            </div>
+
+            <!-- Search & Filter -->
+            <div class="card-glass rounded-3xl p-6">
+                <div class="relative mb-4">
+                    <input type="text" id="search-input" placeholder="Search techniques..." class="w-full bg-slate-800 rounded-xl pl-10 pr-4 py-3 text-white border border-slate-700" oninput="filterVideos()">
+                    <svg class="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                    </svg>
+                </div>
+                <div class="flex space-x-2 overflow-x-auto pb-2">
+                    <button onclick="filterByStroke('all')" id="filter-all" class="px-4 py-2 bg-cyan-500 text-white rounded-xl text-sm whitespace-nowrap">All</button>
+                    <button onclick="filterByStroke('freestyle')" id="filter-freestyle" class="px-4 py-2 bg-slate-700 text-cyan-200 rounded-xl text-sm whitespace-nowrap">Freestyle</button>
+                    <button onclick="filterByStroke('backstroke')" id="filter-backstroke" class="px-4 py-2 bg-slate-700 text-cyan-200 rounded-xl text-sm whitespace-nowrap">Backstroke</button>
+                    <button onclick="filterByStroke('breaststroke')" id="filter-breaststroke" class="px-4 py-2 bg-slate-700 text-cyan-200 rounded-xl text-sm whitespace-nowrap">Breaststroke</button>
+                    <button onclick="filterByStroke('butterfly')" id="filter-butterfly" class="px-4 py-2 bg-slate-700 text-cyan-200 rounded-xl text-sm whitespace-nowrap">Butterfly</button>
+                </div>
+            </div>
+
+            <!-- Video Library -->
+            <div id="video-library" class="space-y-4">
+                <!-- Videos will be populated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Drills Screen -->
+        <div id="drills-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('analysis')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">Recommended Drills</h2>
+            </div>
+
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Based on Your Analysis</h3>
+                <div class="space-y-4">
+                    <div class="bg-gradient-to-r from-cyan-500/10 to-blue-500/10 rounded-2xl p-4 border border-cyan-500/20">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Catch-up Drill</h4>
+                            <span class="text-cyan-400 text-sm">4 × 25m</span>
+                        </div>
+                        <p class="text-sm text-cyan-200 mb-3">Improve stroke timing and catch phase</p>
+                        <button onclick="playVideo('catchup-drill')" class="text-cyan-400 text-sm hover:text-cyan-300">Watch Demo →</button>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-green-500/10 to-emerald-500/10 rounded-2xl p-4 border border-green-500/20">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Bilateral Breathing</h4>
+                            <span class="text-green-400 text-sm">6 × 50m</span>
+                        </div>
+                        <p class="text-sm text-cyan-200 mb-3">Balance your stroke and improve rotation</p>
+                        <button onclick="playVideo('bilateral-breathing')" class="text-green-400 text-sm hover:text-green-300">Watch Demo →</button>
+                    </div>
+                    
+                    <div class="bg-gradient-to-r from-purple-500/10 to-pink-500/10 rounded-2xl p-4 border border-purple-500/20">
+                        <div class="flex items-center justify-between mb-2">
+                            <h4 class="font-medium">Streamline Kicks</h4>
+                            <span class="text-purple-400 text-sm">8 × 25m</span>
+                        </div>
+                        <p class="text-sm text-cyan-200 mb-3">Perfect your underwater phase</p>
+                        <button onclick="playVideo('streamline-kicks')" class="text-purple-400 text-sm hover:text-purple-300">Watch Demo →</button>
+                    </div>
+                </div>
+                
+                <button onclick="startWorkout()" class="w-full mt-6 bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl py-4 font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all">
+                    Start Drill Workout
+                </button>
+            </div>
+        </div>
+
+        <!-- Settings Screen -->
+        <div id="settings-screen" class="screen px-6 space-y-6 pb-32">
+            <div class="flex items-center mb-6">
+                <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                </button>
+                <h2 class="text-2xl font-bold">Settings</h2>
+            </div>
+
+            <!-- Profile Section -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Profile</h3>
+                <div class="flex items-center space-x-4 mb-4">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-2xl flex items-center justify-center">
+                        <svg class="w-8 h-8 text-white" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h4 class="font-semibold">Alex Thompson</h4>
+                        <p class="text-sm text-cyan-200">Competitive Swimmer</p>
+                    </div>
+                </div>
+                <button onclick="editProfile()" class="w-full bg-slate-800 rounded-xl py-3 font-medium hover:bg-slate-700 transition-all">
+                    Edit Profile
+                </button>
+            </div>
+
+            <!-- Connected Devices -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Connected Devices</h3>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 bg-slate-800/50 rounded-xl">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-8 h-8 bg-gradient-to-br from-pink-500 to-rose-500 rounded-lg flex items-center justify-center">
+                                <svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                    <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z"/>
+                                </svg>
+                            </div>
+                            <span class="text-sm">Apple Watch Series 8</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <div class="w-3 h-3 bg-green-400 rounded-full"></div>
+                            <button onclick="disconnectDevice('apple-watch')" class="text-red-400 text-sm">Disconnect</button>
+                        </div>
+                    </div>
+                    <button onclick="addDevice()" class="w-full flex items-center justify-center space-x-2 p-3 bg-slate-800/30 rounded-xl border-2 border-dashed border-slate-600 hover:border-cyan-500 transition-all">
+                        <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+                        </svg>
+                        <span class="text-cyan-400">Add Device</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- App Settings -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">App Settings</h3>
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">Notifications</span>
+                        <button onclick="toggleSetting('notifications')" id="notifications-toggle" class="w-12 h-6 bg-cyan-500 rounded-full relative">
+                            <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 right-0.5 transition-all"></div>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">Auto-sync</span>
+                        <button onclick="toggleSetting('autosync')" id="autosync-toggle" class="w-12 h-6 bg-cyan-500 rounded-full relative">
+                            <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 right-0.5 transition-all"></div>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm">Dark Mode</span>
+                        <button onclick="toggleSetting('darkmode')" id="darkmode-toggle" class="w-12 h-6 bg-cyan-500 rounded-full relative">
+                            <div class="w-5 h-5 bg-white rounded-full absolute top-0.5 right-0.5 transition-all"></div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data & Privacy -->
+            <div class="card-glass rounded-3xl p-6">
+                <h3 class="font-semibold mb-4">Data & Privacy</h3>
+                <div class="space-y-3">
+                    <button onclick="exportData()" class="w-full text-left p-3 hover:bg-white/5 rounded-xl transition-all">
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                            <span class="text-sm">Export My Data</span>
+                        </div>
+                    </button>
+                    <button onclick="clearData()" class="w-full text-left p-3 hover:bg-white/5 rounded-xl transition-all">
+                        <div class="flex items-center space-x-3">
+                            <svg class="w-5 h-5 text-red-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                            </svg>
+                            <span class="text-sm">Clear All Data</span>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Navigation -->
+        <div class="bottom-nav">
+            <div class="card-glass rounded-t-3xl p-4">
+                <div class="flex justify-around">
+                    <button onclick="showScreen('dashboard')" id="nav-dashboard" class="flex flex-col items-center space-y-1 p-2 rounded-xl text-cyan-400">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                        </svg>
+                        <span class="text-xs">Home</span>
+                    </button>
+                    <button onclick="showScreen('record')" id="nav-record" class="flex flex-col items-center space-y-1 p-2 rounded-xl text-slate-400">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                        <span class="text-xs">Record</span>
+                    </button>
+                    <button onclick="showScreen('analysis')" id="nav-analysis" class="flex flex-col items-center space-y-1 p-2 rounded-xl text-slate-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                        </svg>
+                        <span class="text-xs">Analysis</span>
+                    </button>
+                    <button onclick="showScreen('progress')" id="nav-progress" class="flex flex-col items-center space-y-1 p-2 rounded-xl text-slate-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                        </svg>
+                        <span class="text-xs">Progress</span>
+                    </button>
+                    <button onclick="showScreen('library')" id="nav-library" class="flex flex-col items-center space-y-1 p-2 rounded-xl text-slate-400">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.246 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                        </svg>
+                        <span class="text-xs">Library</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Achievement Popup -->
+        <div id="achievement-popup" class="fixed inset-0 flex items-center justify-center z-60 hidden">
+            <div class="bg-gradient-to-br from-yellow-400 via-orange-500 to-red-500 rounded-3xl p-8 mx-6 text-center transform scale-0 transition-all duration-500" id="achievement-card">
+                <div class="relative">
+                    <!-- Confetti Animation -->
+                    <div class="absolute inset-0 overflow-hidden">
+                        <div class="confetti"></div>
+                        <div class="confetti"></div>
+                        <div class="confetti"></div>
+                        <div class="confetti"></div>
+                        <div class="confetti"></div>
+                    </div>
+                    
+                    <!-- Achievement Content -->
+                    <div class="relative z-10">
+                        <div class="w-24 h-24 bg-white rounded-full flex items-center justify-center mx-auto mb-6 shadow-2xl">
+                            <svg id="achievement-icon" class="w-12 h-12 text-yellow-500" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
+                            </svg>
+                        </div>
+                        <h2 id="achievement-title" class="text-2xl font-bold text-white mb-2">Goal Achieved!</h2>
+                        <p id="achievement-description" class="text-white/90 mb-6">You've reached 100% of your daily goal!</p>
+                        <button onclick="closeAchievementPopup()" class="bg-white/20 backdrop-blur-sm text-white px-8 py-3 rounded-2xl font-semibold hover:bg-white/30 transition-all">
+                            Awesome! 🎉
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Goal Reminder Popup -->
+        <div id="reminder-popup" class="fixed inset-0 flex items-center justify-center z-60 hidden">
+            <div class="bg-gradient-to-br from-slate-800 via-slate-700 to-cyan-800 rounded-3xl p-8 mx-6 text-center transform scale-0 transition-all duration-500" id="reminder-card">
+                <div class="w-20 h-20 bg-gradient-to-br from-cyan-400 to-blue-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <svg class="w-10 h-10 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                </div>
+                <h2 id="reminder-title" class="text-xl font-bold text-white mb-2">Don't Give Up!</h2>
+                <p id="reminder-description" class="text-cyan-200 mb-6">You're at 65% of your daily goal. A quick session can get you there!</p>
+                <div class="flex space-x-3">
+                    <button onclick="startQuickSession()" class="flex-1 bg-gradient-to-r from-cyan-500 to-blue-500 text-white px-6 py-3 rounded-2xl font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all">
+                        Quick Session
+                    </button>
+                    <button onclick="closeReminderPopup()" class="flex-1 bg-white/10 text-white px-6 py-3 rounded-2xl font-semibold hover:bg-white/20 transition-all">
+                        Later
+                    </button>
+                </div>
+            </div>
+        </div>
+
+
+        <!-- Modals -->
+        <div id="modal-overlay" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 hidden">
+            <!-- Upload Modal -->
+            <div id="upload-modal" class="absolute bottom-0 left-0 right-0 bg-slate-900 rounded-t-3xl p-6 hidden">
+                <div class="w-12 h-1 bg-slate-600 rounded-full mx-auto mb-6"></div>
+                <h3 class="text-xl font-semibold mb-6">Upload Video</h3>
+                <div class="space-y-4">
+                    <button onclick="recordVideo()" class="w-full flex items-center space-x-4 p-4 card-glass rounded-2xl hover:bg-white/10 transition-all">
+                        <svg class="w-6 h-6 text-cyan-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Record New Video</span>
+                    </button>
+                    <button onclick="selectFromGallery()" class="w-full flex items-center space-x-4 p-4 card-glass rounded-2xl hover:bg-white/10 transition-all">
+                        <svg class="w-6 h-6 text-green-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                        <span>Choose from Gallery</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Device Modal -->
+            <div id="device-modal" class="absolute bottom-0 left-0 right-0 bg-slate-900 rounded-t-3xl p-6 hidden">
+                <div class="w-12 h-1 bg-slate-600 rounded-full mx-auto mb-6"></div>
+                <h3 class="text-xl font-semibold mb-6">Connect Camera</h3>
+                <div class="space-y-4">
+                    <button onclick="connectPoolCamera()" class="w-full flex items-center space-x-4 p-4 card-glass rounded-2xl hover:bg-white/10 transition-all">
+                        <div class="w-8 h-8 bg-gradient-to-br from-cyan-500 to-blue-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <span class="font-medium">Pool Camera</span>
+                            <p class="text-sm text-cyan-200">Connect underwater or poolside camera</p>
+                        </div>
+                    </button>
+                    <button onclick="connectActionCamera()" class="w-full flex items-center space-x-4 p-4 card-glass rounded-2xl hover:bg-white/10 transition-all">
+                        <div class="w-8 h-8 bg-gradient-to-br from-orange-500 to-red-500 rounded-lg flex items-center justify-center">
+                            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <span class="font-medium">Action Camera</span>
+                            <p class="text-sm text-cyan-200">GoPro or similar action camera</p>
+                        </div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global state
+        let isRecording = false;
+        let recordingTimer = null;
+        let recordingTime = 0;
+        let currentScreen = 'dashboard';
+        let currentFilter = 'all';
+        let currentTimePeriod = 'week';
+        
+        // Goal tracking system
+        let dailyGoals = {
+            distance: { target: 1000, current: 850, unit: 'm' }, // meters
+            time: { target: 45, current: 32, unit: 'min' }, // minutes
+            sessions: { target: 1, current: 1, unit: 'sessions' }
+        };
+        
+        let achievements = [
+            { id: 'speed_demon', name: 'Speed Demon', description: 'Swim 100m under 1:30', unlocked: true, icon: 'star' },
+            { id: 'technique_pro', name: 'Technique Pro', description: 'Achieve SWOLF under 40', unlocked: true, icon: 'check' },
+            { id: 'endurance_king', name: 'Endurance King', description: 'Swim 2km in one session', unlocked: false, icon: 'star' },
+            { id: 'consistency_master', name: 'Consistency Master', description: '7 days streak', unlocked: false, icon: 'calendar' },
+            { id: 'goal_crusher', name: 'Goal Crusher', description: 'Reach 100% daily goal 5 times', unlocked: false, icon: 'target' }
+        ];
+        
+        let goalStreak = 3;
+        let lastGoalCheck = new Date().toDateString();
+
+        // Video library data
+        const videoLibrary = [
+            { id: 'catch-technique', title: 'Perfect Your Catch', description: 'Maximize your stroke power', duration: '3:24', stroke: 'freestyle', level: 'intermediate' },
+            { id: 'bilateral-breathing', title: 'Bilateral Breathing', description: 'Master breathing technique', duration: '2:15', stroke: 'freestyle', level: 'beginner' },
+            { id: 'backstroke-start', title: 'Backstroke Start', description: 'Perfect your backstroke start', duration: '1:45', stroke: 'backstroke', level: 'advanced' },
+            { id: 'breaststroke-timing', title: 'Breaststroke Timing', description: 'Coordinate your stroke', duration: '2:58', stroke: 'breaststroke', level: 'intermediate' },
+            { id: 'butterfly-undulation', title: 'Butterfly Undulation', description: 'Master the dolphin kick', duration: '3:12', stroke: 'butterfly', level: 'advanced' },
+            { id: 'flip-turn', title: 'Perfect Flip Turn', description: 'Improve your turns', duration: '2:33', stroke: 'freestyle', level: 'intermediate' },
+            { id: 'streamline', title: 'Streamline Position', description: 'Reduce drag underwater', duration: '1:58', stroke: 'all', level: 'beginner' },
+            { id: 'open-turn', title: 'Open Turn Technique', description: 'Master the open turn', duration: '2:07', stroke: 'breaststroke', level: 'beginner' }
+        ];
+
+        // Screen navigation
+        function showScreen(screenName) {
+            // Hide all screens
+            document.querySelectorAll('.screen').forEach(screen => {
+                screen.classList.remove('active');
+            });
+            
+            // Show selected screen
+            document.getElementById(screenName + '-screen').classList.add('active');
+            
+            // Update navigation
+            updateNavigation(screenName);
+            
+            // Update header
+            updateHeader(screenName);
+            
+            currentScreen = screenName;
+            
+            // Initialize screen-specific content
+            if (screenName === 'library') {
+                populateVideoLibrary();
+            }
+        }
+
+        function updateNavigation(screenName) {
+            document.querySelectorAll('[id^="nav-"]').forEach(btn => {
+                btn.classList.remove('text-cyan-400');
+                btn.classList.add('text-slate-400');
+            });
+            
+            const navBtn = document.getElementById('nav-' + screenName);
+            if (navBtn) {
+                navBtn.classList.add('text-cyan-400');
+                navBtn.classList.remove('text-slate-400');
+            }
+        }
+
+        function updateHeader(screenName) {
+            const subtitle = document.getElementById('header-subtitle');
+            const subtitles = {
+                'dashboard': 'Ready to analyze your swim',
+                'record': 'Capture your technique',
+                'analysis': 'AI-powered insights',
+                'progress': 'Track your improvement',
+                'library': 'Learn new techniques',
+                'drills': 'Improve with practice',
+                'settings': 'Customize your experience'
+            };
+            subtitle.textContent = subtitles[screenName] || 'AquaNova AI Coach';
+        }
+
+        // Recording functionality
+        function toggleRecording() {
+            const recordIcon = document.getElementById('record-icon');
+            const recordStatus = document.getElementById('record-status');
+            const recordTimer = document.getElementById('record-timer');
+            const pulseRing = document.getElementById('pulse-ring');
+            
+            if (!isRecording) {
+                // Start recording
+                isRecording = true;
+                recordIcon.innerHTML = '<rect x="8" y="8" width="8" height="8" rx="1"/>';
+                recordStatus.textContent = 'Recording in progress...';
+                recordTimer.classList.remove('hidden');
+                pulseRing.classList.remove('hidden');
+                recordingTime = 0;
+                
+                recordingTimer = setInterval(() => {
+                    recordingTime++;
+                    const minutes = Math.floor(recordingTime / 60);
+                    const seconds = recordingTime % 60;
+                    recordTimer.textContent = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+                }, 1000);
+            } else {
+                // Stop recording
+                isRecording = false;
+                recordIcon.innerHTML = '<circle cx="12" cy="12" r="6"/>';
+                recordStatus.textContent = 'Processing video...';
+                recordTimer.classList.add('hidden');
+                pulseRing.classList.add('hidden');
+                clearInterval(recordingTimer);
+                
+                setTimeout(() => {
+                    recordStatus.textContent = 'Video saved! Analysis complete.';
+                    setTimeout(() => {
+                        showScreen('analysis');
+                    }, 1500);
+                }, 2000);
+            }
+        }
+
+        // Modal functions
+        function showUploadModal() {
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('upload-modal').classList.remove('hidden');
+        }
+
+        function showDeviceModal() {
+            document.getElementById('modal-overlay').classList.remove('hidden');
+            document.getElementById('device-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-overlay').classList.add('hidden');
+            document.getElementById('upload-modal').classList.add('hidden');
+            document.getElementById('device-modal').classList.add('hidden');
+        }
+
+        // Upload functions
+        function recordVideo() {
+            closeModal();
+            alert('📹 Camera opened! Record your swimming session and the AI will analyze your technique automatically.');
+        }
+
+        function selectFromGallery() {
+            closeModal();
+            alert('📱 Gallery opened! Select a swimming video from your device for AI analysis.');
+        }
+
+        // Camera connection functions
+        function connectPoolCamera() {
+            closeModal();
+            alert('📹 Connecting to pool camera... Position the camera underwater or poolside for optimal stroke analysis. The AI will automatically detect and analyze your technique!');
+        }
+
+        function connectActionCamera() {
+            closeModal();
+            alert('📷 Connecting to action camera... Mount your GoPro or action camera for detailed stroke capture. Make sure it has a clear view of your swimming form!');
+        }
+
+        // Video library functions
+        function populateVideoLibrary() {
+            const container = document.getElementById('video-library');
+            const filteredVideos = videoLibrary.filter(video => {
+                const matchesFilter = currentFilter === 'all' || video.stroke === currentFilter || video.stroke === 'all';
+                const searchTerm = document.getElementById('search-input')?.value.toLowerCase() || '';
+                const matchesSearch = video.title.toLowerCase().includes(searchTerm) || 
+                                    video.description.toLowerCase().includes(searchTerm);
+                return matchesFilter && matchesSearch;
+            });
+
+            container.innerHTML = filteredVideos.map(video => `
+                <button onclick="playVideo('${video.id}')" class="w-full card-glass rounded-3xl p-6 floating-card hover:bg-white/10 transition-all">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-12 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl flex items-center justify-center">
+                            <svg class="w-6 h-6 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                <path d="M8 5v14l11-7z"/>
+                            </svg>
+                        </div>
+                        <div class="flex-1 text-left">
+                            <h4 class="font-medium">${video.title}</h4>
+                            <p class="text-sm text-cyan-200">${video.description}</p>
+                            <div class="flex items-center space-x-2 mt-1">
+                                <span class="text-xs bg-slate-700 px-2 py-1 rounded-full">${video.stroke}</span>
+                                <span class="text-xs bg-slate-700 px-2 py-1 rounded-full">${video.level}</span>
+                            </div>
+                        </div>
+                        <div class="text-sm text-cyan-400">${video.duration}</div>
+                    </div>
+                </button>
+            `).join('');
+        }
+
+        function filterByStroke(stroke) {
+            currentFilter = stroke;
+            
+            // Update filter buttons
+            document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+                btn.classList.remove('bg-cyan-500', 'text-white');
+                btn.classList.add('bg-slate-700', 'text-cyan-200');
+            });
+            
+            document.getElementById('filter-' + stroke).classList.add('bg-cyan-500', 'text-white');
+            document.getElementById('filter-' + stroke).classList.remove('bg-slate-700', 'text-cyan-200');
+            
+            populateVideoLibrary();
+        }
+
+        function filterVideos() {
+            populateVideoLibrary();
+        }
+
+        function playVideo(videoId) {
+            const video = videoLibrary.find(v => v.id === videoId);
+            if (video) {
+                alert(`🎥 Playing: ${video.title}\n\n${video.description}\n\nDuration: ${video.duration}\n\nThis would open the video player with technique analysis overlay!`);
+            }
+        }
+
+        // Progress functions
+        function setTimePeriod(period) {
+            currentTimePeriod = period;
+            
+            // Update period buttons
+            document.querySelectorAll('[id^="period-"]').forEach(btn => {
+                btn.classList.remove('bg-white/20', 'text-white');
+                btn.classList.add('text-cyan-200');
+            });
+            
+            document.getElementById('period-' + period).classList.add('bg-white/20', 'text-white');
+            document.getElementById('period-' + period).classList.remove('text-cyan-200');
+            
+            // Update progress data (mock)
+            alert(`📊 Showing ${period}ly progress data with updated metrics and achievements!`);
+        }
+
+        // Analysis functions
+        function seekVideo(event) {
+            const rect = event.currentTarget.getBoundingClientRect();
+            const x = event.clientX - rect.left;
+            const percentage = x / rect.width;
+            const playhead = document.getElementById('playhead');
+            playhead.style.left = (percentage * 100) + '%';
+            
+            const time = Math.floor(percentage * 135); // 2:15 = 135 seconds
+            const minutes = Math.floor(time / 60);
+            const seconds = time % 60;
+            alert(`⏯️ Seeking to ${minutes}:${seconds.toString().padStart(2, '0')}\n\nVideo analysis markers and insights would update based on this timestamp!`);
+        }
+
+        function exportAnalysis() {
+            alert('📊 Exporting analysis report...\n\n✅ Performance metrics\n✅ AI insights\n✅ Recommended drills\n✅ Progress charts\n\nReport will be saved to your device!');
+        }
+
+        // Drill functions
+        function startWorkout() {
+            alert('🏊‍♂️ Starting drill workout!\n\n1. Catch-up drill - 4 × 25m\n2. Bilateral breathing - 6 × 50m\n3. Streamline kicks - 8 × 25m\n\nTimer and guidance will be provided for each drill!');
+        }
+
+        // Settings functions
+        function editProfile() {
+            alert('👤 Profile Editor\n\nEdit your swimming goals, experience level, and personal records. This helps the AI provide better personalized coaching!');
+        }
+
+        function toggleSetting(setting) {
+            const toggle = document.getElementById(setting + '-toggle');
+            const isOn = toggle.classList.contains('bg-cyan-500');
+            
+            if (isOn) {
+                toggle.classList.remove('bg-cyan-500');
+                toggle.classList.add('bg-slate-600');
+                toggle.querySelector('div').classList.remove('right-0.5');
+                toggle.querySelector('div').classList.add('left-0.5');
+            } else {
+                toggle.classList.add('bg-cyan-500');
+                toggle.classList.remove('bg-slate-600');
+                toggle.querySelector('div').classList.add('right-0.5');
+                toggle.querySelector('div').classList.remove('left-0.5');
+            }
+            
+            alert(`⚙️ ${setting.charAt(0).toUpperCase() + setting.slice(1)} ${isOn ? 'disabled' : 'enabled'}!`);
+        }
+
+        function addDevice() {
+            showDeviceModal();
+        }
+
+        function disconnectDevice(device) {
+            alert(`📱 ${device} disconnected. You can reconnect it anytime from the settings!`);
+        }
+
+        function exportData() {
+            alert('📤 Exporting all your data...\n\n✅ Swimming sessions\n✅ Analysis reports\n✅ Progress history\n✅ Personal records\n\nData will be exported in standard formats!');
+        }
+
+        function clearData() {
+            if (confirm('⚠️ Are you sure you want to clear all data? This action cannot be undone.')) {
+                alert('🗑️ All data cleared successfully. You can start fresh with new swimming sessions!');
+            }
+        }
+
+        // Share functions
+        function shareProgress() {
+            alert('📱 Share your progress!\n\n🏆 Weekly achievements\n📈 Performance improvements\n🎯 Goals reached\n\nChoose platform: Instagram, Twitter, or save image!');
+        }
+
+        // Close modal when clicking outside
+        document.getElementById('modal-overlay').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeModal();
+            }
+        });
+
+        // Goal and Achievement Functions
+        function updateGoalProgress(goalType, amount) {
+            if (dailyGoals[goalType]) {
+                dailyGoals[goalType].current += amount;
+                
+                // Check if goal is reached
+                const percentage = Math.min((dailyGoals[goalType].current / dailyGoals[goalType].target) * 100, 100);
+                
+                // Show notification
+                showGoalNotification(`${goalType.charAt(0).toUpperCase() + goalType.slice(1)}: ${Math.round(percentage)}%`);
+                
+                // Check for goal completion
+                if (percentage >= 100 && dailyGoals[goalType].current - amount < dailyGoals[goalType].target) {
+                    setTimeout(() => {
+                        showAchievementPopup('daily_goal', 'Daily Goal Achieved! 🎯', `You've completed your ${goalType} goal for today!`);
+                    }, 1000);
+                }
+                
+                // Update UI
+                updateDashboardStats();
+            }
+        }
+        
+        function showAchievementPopup(achievementId, title, description) {
+            const popup = document.getElementById('achievement-popup');
+            const card = document.getElementById('achievement-card');
+            const titleEl = document.getElementById('achievement-title');
+            const descEl = document.getElementById('achievement-description');
+            const iconEl = document.getElementById('achievement-icon');
+            
+            titleEl.textContent = title;
+            descEl.textContent = description;
+            
+            // Set appropriate icon
+            if (achievementId === 'daily_goal') {
+                iconEl.innerHTML = '<path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>';
+            } else {
+                iconEl.innerHTML = '<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>';
+            }
+            
+            popup.classList.remove('hidden');
+            setTimeout(() => {
+                card.classList.add('achievement-bounce');
+                card.style.transform = 'scale(1)';
+            }, 100);
+            
+            // Auto close after 8 seconds
+            setTimeout(() => {
+                closeAchievementPopup();
+            }, 8000);
+        }
+        
+        function closeAchievementPopup() {
+            const popup = document.getElementById('achievement-popup');
+            const card = document.getElementById('achievement-card');
+            
+            card.style.transform = 'scale(0)';
+            setTimeout(() => {
+                popup.classList.add('hidden');
+                card.classList.remove('achievement-bounce');
+            }, 300);
+        }
+        
+        function showReminderPopup() {
+            const totalProgress = calculateOverallProgress();
+            
+            if (totalProgress < 100) {
+                const popup = document.getElementById('reminder-popup');
+                const card = document.getElementById('reminder-card');
+                const descEl = document.getElementById('reminder-description');
+                
+                descEl.textContent = `You're at ${Math.round(totalProgress)}% of your daily goal. A quick session can get you there!`;
+                
+                popup.classList.remove('hidden');
+                setTimeout(() => {
+                    card.style.transform = 'scale(1)';
+                }, 100);
+            }
+        }
+        
+        function closeReminderPopup() {
+            const popup = document.getElementById('reminder-popup');
+            const card = document.getElementById('reminder-card');
+            
+            card.style.transform = 'scale(0)';
+            setTimeout(() => {
+                popup.classList.add('hidden');
+            }, 300);
+        }
+        
+        function showGoalNotification(text) {
+            // Notification disabled - no popup will show
+            return;
+        }
+        
+        function calculateOverallProgress() {
+            let totalProgress = 0;
+            let goalCount = 0;
+            
+            for (const goal in dailyGoals) {
+                const percentage = Math.min((dailyGoals[goal].current / dailyGoals[goal].target) * 100, 100);
+                totalProgress += percentage;
+                goalCount++;
+            }
+            
+            return goalCount > 0 ? totalProgress / goalCount : 0;
+        }
+        
+        function updateDashboardStats() {
+            // Update the progress circle
+            const overallProgress = calculateOverallProgress();
+            const progressCircles = document.querySelectorAll('.progress-circle');
+            const strokeDashoffset = 283 - (283 * overallProgress / 100);
+            
+            progressCircles.forEach(circle => {
+                circle.style.strokeDashoffset = strokeDashoffset;
+            });
+            
+            // Update percentage display
+            const percentageElements = document.querySelectorAll('.progress-circle').forEach((circle, index) => {
+                const container = circle.closest('.relative');
+                if (container) {
+                    const percentageEl = container.querySelector('.text-2xl, .text-3xl');
+                    if (percentageEl) {
+                        percentageEl.textContent = Math.round(overallProgress) + '%';
+                    }
+                }
+            });
+        }
+        
+        function startQuickSession() {
+            closeReminderPopup();
+            showScreen('record');
+            showGoalNotification('Quick session started! 💪');
+        }
+        
+        function checkDailyGoals() {
+            const today = new Date().toDateString();
+            
+            // Check if it's a new day
+            if (lastGoalCheck !== today) {
+                const yesterdayProgress = calculateOverallProgress();
+                
+                // Show reminder if previous day wasn't completed
+                if (yesterdayProgress < 100) {
+                    setTimeout(() => {
+                        showReminderPopup();
+                    }, 2000);
+                }
+                
+                // Reset goals for new day (in real app, this would be more sophisticated)
+                // For demo, we'll just update the check date
+                lastGoalCheck = today;
+            }
+        }
+        
+        function unlockAchievement(achievementId) {
+            const achievement = achievements.find(a => a.id === achievementId);
+            if (achievement && !achievement.unlocked) {
+                achievement.unlocked = true;
+                showAchievementPopup(achievementId, `${achievement.name} Unlocked! 🏆`, achievement.description);
+            }
+        }
+        
+        function simulateWorkoutCompletion() {
+            // Simulate completing a workout session
+            updateGoalProgress('distance', 200); // Add 200m
+            updateGoalProgress('time', 15); // Add 15 minutes
+            
+            // Check for achievements
+            setTimeout(() => {
+                if (Math.random() > 0.7) { // 30% chance to unlock achievement
+                    const unlockedAchievements = achievements.filter(a => !a.unlocked);
+                    if (unlockedAchievements.length > 0) {
+                        const randomAchievement = unlockedAchievements[Math.floor(Math.random() * unlockedAchievements.length)];
+                        unlockAchievement(randomAchievement.id);
+                    }
+                }
+            }, 2000);
+        }
+
+        // Initialize app
+        window.addEventListener('load', function() {
+            showScreen('dashboard');
+            
+            // Animate progress circle
+            setTimeout(() => {
+                updateDashboardStats();
+            }, 1000);
+            
+            // Check daily goals
+            checkDailyGoals();
+            
+            // Set up daily reminder (simulate checking every 30 seconds for demo)
+            setInterval(() => {
+                const now = new Date();
+                const hour = now.getHours();
+                
+                // Show reminder in evening if goals not met (for demo, we'll show randomly)
+                if (hour >= 18 && Math.random() > 0.95) { // Very low chance for demo
+                    const progress = calculateOverallProgress();
+                    if (progress < 100) {
+                        showReminderPopup();
+                    }
+                }
+            }, 30000);
+        });
+    </script>
+    <script>
+        let uploadedFilePath = null;
+        let currentAnalysisId = null;
+
+        // Upload video
+        async function uploadVideo(file) {
+            const formData = new FormData();
+            formData.append("video", file);
+
+            const res = await fetch("/api/upload", { method: "POST", body: formData });
+            const data = await res.json();
+            if (data.success) {
+                uploadedFilePath = data.file_path;
+                showLoadingScreen();   // show loading screen instead of alert
+                startAnalysis();
+            } else {
+                alert("❌ Upload failed: " + data.error);
+            }
+        }
+
+        // Trigger analyze after upload
+        async function startAnalysis() {
+            if (!uploadedFilePath) {
+                alert("Please upload a video first!");
+                return;
+            }
+
+            const res = await fetch("/api/analyze", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ file_path: uploadedFilePath })
+            });
+
+            const data = await res.json();
+            if (data.success) {
+                currentAnalysisId = data.analysis_id;
+                pollStatus();
+            } else {
+                alert("❌ Analysis failed: " + data.error);
+            }
+        }
+
+        // Poll for results
+        async function pollStatus() {
+            if (!currentAnalysisId) return;
+
+            const interval = setInterval(async () => {
+                const res = await fetch(`/api/status/${currentAnalysisId}`);
+                const data = await res.json();
+
+                if (data.status === "completed") {
+                    clearInterval(interval);
+                    showAnnotatedVideo(data.annotated_video_path);
+                    window.analysisResults = data.results; // save for later
+                } else if (data.status === "failed") {
+                    clearInterval(interval);
+                    alert("❌ Analysis failed.");
+                }
+            }, 3000);
+        }
+
+        // Show loading screen while waiting
+        function showLoadingScreen() {
+            const recordScreen = document.getElementById("record-screen");
+            recordScreen.innerHTML = `
+                <div class="flex flex-col items-center justify-center h-[70vh]">
+                    <div class="w-16 h-16 border-4 border-cyan-500 border-t-transparent rounded-full animate-spin mb-6"></div>
+                    <p class="text-lg text-cyan-200">Processing your video... Creating annotated version</p>
+                </div>
+            `;
+            showScreen("record");
+        }
+
+        // Show annotated video + "-> Analysis" button
+        function showAnnotatedVideo(videoPath) {
+            const recordScreen = document.getElementById("record-screen");
+            recordScreen.innerHTML = `
+                <div class="flex items-center mb-6">
+                    <button onclick="showScreen('dashboard')" class="w-10 h-10 card-glass rounded-xl flex items-center justify-center mr-4">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
+                        </svg>
+                    </button>
+                    <h2 class="text-2xl font-bold">Annotated Video</h2>
+                </div>
+                <video controls class="w-full rounded-2xl mb-4">
+                    <source src="${videoPath}" type="video/mp4">
+                    Your browser does not support video playback.
+                </video>
+                <button onclick="goToAnalysis()" 
+                    class="w-full bg-gradient-to-r from-cyan-500 to-blue-500 rounded-2xl py-3 font-semibold hover:from-cyan-400 hover:to-blue-400 transition-all">
+                    → Analysis
+                </button>
+            `;
+            showScreen("record");
+        }
+
+        // Move to Analysis Screen and inject results
+        function goToAnalysis() {
+            showScreen("analysis");
+            displayResults(window.analysisResults);
+        }
+
+        // Display results inside the Analysis Screen
+        function displayResults(results) {
+            if (!results) return;
+
+            // Metrics
+            const metricsDiv = document.querySelector("#analysis-screen .card-glass .grid");
+            metricsDiv.innerHTML = `
+                <div class="bg-gradient-to-br from-cyan-500/20 to-blue-500/20 rounded-2xl p-4 border border-cyan-500/30">
+                    <div class="text-2xl font-bold text-cyan-400">${results.body_alignment.score}</div>
+                    <div class="text-sm text-cyan-200">Body Alignment</div>
+                </div>
+                <div class="bg-gradient-to-br from-purple-500/20 to-pink-500/20 rounded-2xl p-4 border border-purple-500/30">
+                    <div class="text-2xl font-bold text-purple-400">${results.stroke_efficiency.score}</div>
+                    <div class="text-sm text-cyan-200">Stroke Efficiency</div>
+                </div>
+                <div class="bg-gradient-to-br from-green-500/20 to-emerald-500/20 rounded-2xl p-4 border border-green-500/30">
+                    <div class="text-2xl font-bold text-green-400">${results.kick_technique.score}</div>
+                    <div class="text-sm text-cyan-200">Kick Technique</div>
+                </div>
+            `;
+
+            // Insights
+            const insightsDiv = document.querySelector("#analysis-screen .card-glass:last-child .space-y-4");
+            insightsDiv.innerHTML = results.recommendations.map(r => `
+                <div class="bg-gradient-to-r from-blue-500/20 to-cyan-500/20 border border-blue-500/30 rounded-2xl p-4">
+                    <p class="text-sm text-cyan-200">${r}</p>
+                </div>
+            `).join("");
+        }
+
+        // File picker
+        function showUploadModal() {
+            const input = document.createElement("input");
+            input.type = "file";
+            input.accept = "video/*";
+            input.onchange = e => uploadVideo(e.target.files[0]);
+            input.click();
+        }
+
+        // Export / Download
+        function exportAnalysis() {
+            if (!currentAnalysisId) {
+                alert("No analysis to export.");
+                return;
+            }
+            window.open(`/api/download/${currentAnalysisId}`, "_blank");
+        }
+    </script>
+
+
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'980b403a7708aea3',t:'MTc1ODEzOTg2Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script>
+</body>
+</html>
